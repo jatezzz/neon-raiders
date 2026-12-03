@@ -47,7 +47,21 @@
                 over: { who: 'nul', es: 'Nul: «Mañana habrá otro muro. Siempre hay otro.»', en: 'Nul: "There will be another wall tomorrow. There always is."', zh: 'Nul：“明天还会有另一堵墙。总会有的。”' }
             }
         },
-        3: { cards: [], lines: {} }, 4: { cards: [], lines: {} }, 5: { cards: [], lines: {} }
+        3: {
+            cards: [
+                { who: 'iris', es: 'Lumen vuelve a levantar sus balizas: torres de luz que alumbran los sectores. Cuanto más alta, más lejos llega.', en: 'Lumen raises its beacons again: towers of light over the sectors. The higher, the farther the light reaches.', zh: 'Lumen 重新建起信标：照亮各区的光之塔。越高，光照得越远。' },
+                { who: 'nul', es: 'Nul no tumba torres. Mira cómo construyes, y aprende.', en: 'Nul does not knock towers down. It watches how you build, and learns.', zh: 'Nul 不推倒高塔。他看你怎么建，然后学会。' },
+                { who: 'nul', es: 'Desde el piso 10 te lee: si sueltas tarde, los bloques corren más; si temprano, menos. Un piso perfecto lo confunde.', en: 'From floor 10 it reads you: drop late and blocks get faster, drop early and they slow down. A perfect floor confuses it.', zh: '从第 10 层开始他会读你：你放晚了，方块就更快；放早了，就更慢。一次完美落下会让他困惑。' }
+            ],
+            lines: {
+                start: { who: 'nul', es: 'Nul: «Construye. Yo solo miro.»', en: 'Nul: "Build. I\'m only watching."', zh: 'Nul：“建吧。我只是看着。”' },
+                late: { who: 'nul', es: 'Nul: «Siempre llegas un poco tarde. Lo noté.»', en: 'Nul: "You are always a little late. I noticed."', zh: 'Nul：“你总是晚一点。我注意到了。”' },
+                early: { who: 'nul', es: 'Nul: «Te apuras. Como todos los que tienen miedo.»', en: 'Nul: "You rush. Like everyone who is afraid."', zh: 'Nul：“你很急。像所有害怕的人一样。”' },
+                confused: { who: 'iris', es: 'Iris: «¿Me leíste? Lee esto.»', en: 'Iris: "Read me? Read this."', zh: 'Iris：“你读懂我了？读读这个。”' },
+                over: { who: 'nul', es: 'Nul: «Toda torre cae. Por eso es mejor no subir tanto.»', en: 'Nul: "Every tower falls. That is why it is better not to climb so high."', zh: 'Nul：“所有的塔都会倒。所以最好别爬那么高。”' }
+            }
+        },
+        4: { cards: [], lines: {} }, 5: { cards: [], lines: {} }
     };
     var UI = {
         tap: { es: 'toca para seguir', en: 'tap to continue', zh: '点击继续' },
