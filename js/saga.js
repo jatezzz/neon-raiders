@@ -34,7 +34,20 @@
                 over: { who: 'nul', es: 'Nul: «Volveré mañana. Con calma.»', en: 'Nul: "I\'ll come back tomorrow. Gently."', zh: 'Nul：“我明天再来。慢慢来。”' }
             }
         },
-        2: { cards: [], lines: {} }, 3: { cards: [], lines: {} }, 4: { cards: [], lines: {} }, 5: { cards: [], lines: {} }
+        2: {
+            cards: [
+                { who: 'nul', es: 'Hay recuerdos que hacen ruido. Nul los encierra en muros, para que ya no duelan.', en: 'Some memories are loud. Nul walls them in, so they stop hurting.', zh: '有些记忆太吵。Nul 把它们封进墙里，让它们不再疼。' },
+                { who: 'iris', es: 'Cada ladrillo que rompes suelta un recuerdo. Iris no deja ninguno encerrado.', en: 'Every brick you break sets a memory free. Iris leaves none walled in.', zh: '你打碎的每一块砖都会放出一段记忆。Iris 不让任何记忆被关着。' },
+                { who: 'nul', es: 'Cuidado con los grises: el silencio pasa a sus vecinos. Rompe el gris del aro magenta y todo vuelve a su color.', en: 'Watch the grey ones: the silence spreads to their neighbours. Break the grey one with the magenta ring and colour comes back.', zh: '小心灰砖：沉默会传给旁边的砖。打碎带洋红光圈的那块，颜色就会回来。' }
+            ],
+            lines: {
+                start: { who: 'nul', es: 'Nul: «Un muro más. Así será más fácil olvidar.»', en: 'Nul: "One more wall. It makes forgetting easier."', zh: 'Nul：“再多一堵墙。这样遗忘会更容易。”' },
+                spread: { who: 'nul', es: 'Nul: «Shh. Así está mejor.»', en: 'Nul: "Shh. Better like this."', zh: 'Nul：“嘘。这样更好。”' },
+                restore: { who: 'iris', es: 'Iris: «¡Ahí están! Todos con su color.»', en: 'Iris: "There they are! All their colours back."', zh: 'Iris：“它们回来了！颜色全回来了。”' },
+                over: { who: 'nul', es: 'Nul: «Mañana habrá otro muro. Siempre hay otro.»', en: 'Nul: "There will be another wall tomorrow. There always is."', zh: 'Nul：“明天还会有另一堵墙。总会有的。”' }
+            }
+        },
+        3: { cards: [], lines: {} }, 4: { cards: [], lines: {} }, 5: { cards: [], lines: {} }
     };
     var UI = {
         tap: { es: 'toca para seguir', en: 'tap to continue', zh: '点击继续' },
