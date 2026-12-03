@@ -61,7 +61,21 @@
                 over: { who: 'nul', es: 'Nul: «Toda torre cae. Por eso es mejor no subir tanto.»', en: 'Nul: "Every tower falls. That is why it is better not to climb so high."', zh: 'Nul：“所有的塔都会倒。所以最好别爬那么高。”' }
             }
         },
-        4: { cards: [], lines: {} }, 5: { cards: [], lines: {} }
+        4: {
+            cards: [
+                { who: 'iris', es: 'Los cristales guardan la memoria de Lumen y le dan su energía. Quien los tiene, recuerda.', en: 'The crystals keep Lumen\'s memory and give it its energy. Whoever holds them remembers.', zh: '水晶保存着 Lumen 的记忆，也给它能量。谁拥有水晶，谁就记得。' },
+                { who: 'nul', es: 'El núcleo rosa es la red de Nul. Sus tropas no odian: solo quieren que todo quede quieto.', en: 'The pink core is Nul\'s network. Its troops don\'t hate: they only want everything to be still.', zh: '粉色核心是 Nul 的网络。它的部队没有恨意：只想让一切静止。' },
+                { who: 'nul', es: 'Si tienes un cristal 45 s seguidos, Nul lo borra: queda neutral y nadie lo toma por 6 s. Retómalo rápido y ganas energía.', en: 'Hold a crystal 45 s in a row and Nul erases it: neutral, untouchable for 6 s. Take it back fast for extra energy.', zh: '你连续占领一颗水晶 45 秒，Nul 就会抹除它：变回中立，6 秒内谁都拿不到。迅速夺回能获得额外能量。' }
+            ],
+            lines: {
+                start: { who: 'nul', es: 'Nul: «Los cristales pesan. Déjame cargarlos.»', en: 'Nul: "Crystals are heavy. Let me carry them."', zh: 'Nul：“水晶很重。让我来背吧。”' },
+                erased: { who: 'nul', es: 'Nul: «Lo tuviste mucho tiempo. Ya puedes soltarlo.»', en: 'Nul: "You held it a long time. You can let go now."', zh: 'Nul：“你拿了很久。现在可以放手了。”' },
+                retaken: { who: 'iris', es: 'Iris: «Lo suelto cuando yo quiera.»', en: 'Iris: "I let go when I choose."', zh: 'Iris：“什么时候放手，我说了算。”' },
+                over: { who: 'nul', es: 'Nul: «Ganes o pierdas, mañana pesarán igual.»', en: 'Nul: "Win or lose, tomorrow they will weigh the same."', zh: 'Nul：“无论输赢，明天它们一样沉重。”' }
+            }
+        },
+        5: { cards: [], lines: {
+                over: { who: 'iris', es: 'Iris: «Recordar duele. Por eso vale la pena.»', en: 'Iris: "Remembering hurts. That is why it matters."', zh: 'Iris：“记得会痛。所以才有意义。”' } } }
     };
     var UI = {
         tap: { es: 'toca para seguir', en: 'tap to continue', zh: '点击继续' },
