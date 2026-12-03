@@ -1,0 +1,133 @@
+/*  saga.js · La saga de Lumen (JOHN-427). One copy of this file goes into every Neon game; the master copy lives in
+    research/plan/saga/saga.js and the story canon in LORE.md. It draws on top of any game (plain DOM, no canvas):
+
+      NeonSaga.init({ chapter: 1 })            which chapter this game is (1 Raiders … 5 Bastion)
+      NeonSaga.cards(function () { … })        the chapter's story cards the first time (then calls back at once)
+      NeonSaga.say('nul' | 'iris', key, ms)    a short line in a plate at the top (key from the chapter's lines)
+      NeonSaga.t(key, vars)                    a chapter line as text
+      NeonSaga.gameOver()                      adds "Chapter n of 5 · Next: …" to the game-over card (#gameover)
+
+    It never touches the game's simulation. Portraits: img/saga-nul.webp and img/saga-iris.webp next to index.html. */
+(function () {
+    'use strict';
+    var PORTAL = 'https://games.johnandrestrujillo.com';
+    var CHAPTERS = [
+        { id: 'neon-raiders', es: 'La noche que llegó Nul', en: 'The night Nul came', zh: 'Nul 降临之夜' },
+        { id: 'neon-bricks', es: 'Los muros del silencio', en: 'The walls of silence', zh: '沉默之墙' },
+        { id: 'neon-stack', es: 'Las balizas', en: 'The beacons', zh: '信标' },
+        { id: 'neon-command', es: 'La guerra de los cristales', en: 'The crystal war', zh: '水晶之战' },
+        { id: 'neon-bastion', es: 'El asedio del Núcleo', en: 'The siege of the Core', zh: '核心之围' }
+    ];
+    //  Story cards and lines per chapter. Tone (LORE.md): Nul calm and kind, never cruel; Iris short and firm.
+    var TEXT = {
+        1: {
+            cards: [
+                { who: 'iris', es: 'Lumen guarda sus recuerdos como luz. Esta noche Iris hace su primera guardia como vigía.', en: 'Lumen keeps its memories as light. Tonight Iris stands her first watch.', zh: 'Lumen 把记忆化作光。今晚，Iris 第一次站岗。' },
+                { who: 'nul', es: 'Del cielo bajan formas grises, en filas, sin prisa. Son los Borrados de Nul: no destruyen, apagan.', en: 'Grey shapes come down from the sky, in rows, unhurried. Nul\'s Erased: they don\'t destroy, they switch off.', zh: '灰色的形体从天而降，排成行，不慌不忙。它们是 Nul 的“抹除者”：不毁灭，只熄灭。' },
+                { who: 'nul', es: 'Cuidado con los grises: sus bombas no te dañan, te hacen olvidar. Derríbalos y rescatas un recuerdo.', en: 'Watch the grey ones: their bombs don\'t hurt, they make you forget. Shoot them down to rescue a memory.', zh: '小心灰色的：它们的炸弹不伤人，只让你遗忘。击落它们就能救回一段记忆。' }
+            ],
+            lines: {
+                start: { who: 'nul', es: 'Nul: «Buenas noches, Lumen. No vengo a hacer daño.»', en: 'Nul: "Good evening, Lumen. I mean no harm."', zh: 'Nul：“晚上好，Lumen。我没有恶意。”' },
+                ghost: { who: 'nul', es: 'Nul: «Esto ya no hace falta recordarlo.»', en: 'Nul: "No need to remember this one."', zh: 'Nul：“这个不必再记得了。”' },
+                rescue: { who: 'iris', es: 'Iris: «Ese era de alguien. Lo traigo de vuelta.»', en: 'Iris: "That was someone\'s. I\'m bringing it back."', zh: 'Iris：“那是某人的记忆。我把它带回来。”' },
+                forget: { who: 'nul', es: 'Nul: «¿Ves? Olvidar no duele.»', en: 'Nul: "See? Forgetting doesn\'t hurt."', zh: 'Nul：“看吧？遗忘并不痛。”' },
+                over: { who: 'nul', es: 'Nul: «Volveré mañana. Con calma.»', en: 'Nul: "I\'ll come back tomorrow. Gently."', zh: 'Nul：“我明天再来。慢慢来。”' }
+            }
+        },
+        2: { cards: [], lines: {} }, 3: { cards: [], lines: {} }, 4: { cards: [], lines: {} }, 5: { cards: [], lines: {} }
+    };
+    var UI = {
+        tap: { es: 'toca para seguir', en: 'tap to continue', zh: '点击继续' },
+        chapter: { es: 'Capítulo {n} de 5 · La saga de Lumen', en: 'Chapter {n} of 5 · The Lumen saga', zh: '第 {n} 章 / 共 5 章 · Lumen 传说' },
+        next: { es: 'Siguiente capítulo: {t} →', en: 'Next chapter: {t} →', zh: '下一章：{t} →' },
+        last: { es: 'Es el final. Lee la saga completa →', en: 'This is the end. Read the whole saga →', zh: '这是结局。阅读完整传说 →' }
+    };
+    var chapter = 1, lang = 'es', plate = null, plateTimer = 0, styled = false, anchor = null;
+
+    function pickLang() {
+        var l = (window.NeonI18n && window.NeonI18n.lang) || (navigator.language || 'es');
+        l = String(l).slice(0, 2).toLowerCase();
+        return l === 'en' || l === 'zh' ? l : 'es';
+    }
+    function L(o) { return o ? (o[lang] || o.es) : ''; }
+    function fill(s, v) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? v[k] : m; }); }
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
+    function style() {
+        if (styled) { return; } styled = true;
+        var css = '.saga-veil{position:fixed;inset:0;z-index:9000;background:rgba(6,8,22,.93);display:flex;align-items:center;justify-content:center;' +
+            'font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff;cursor:pointer;animation:sagaIn .4s ease}' +
+            '.saga-card{max-width:340px;padding:0 20px;text-align:center}' +
+            '.saga-face{width:168px;height:168px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 18px;border:3px solid #00f0ff;box-shadow:0 0 24px #00f0ff}' +
+            '.saga-face.nul{border-color:#ff00c8;box-shadow:0 0 24px #ff00c8}' +
+            '.saga-name{font-weight:bold;font-size:26px;letter-spacing:2px;margin-bottom:6px;text-shadow:0 0 10px currentColor}' +
+            '.saga-sub{font-size:12px;color:#b0b0c0;margin-bottom:14px}.saga-text{font-weight:bold;font-size:15px;line-height:1.45}' +
+            '.saga-foot{font-size:12px;color:#b0b0c0;margin-top:26px}' +
+            '.saga-plate{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:8000;max-width:min(360px,92vw);padding:7px 12px;' +
+            'border-radius:9px;background:rgba(6,8,22,.88);border:1px solid #ff00c8;color:#ff00c8;font:bold 13px "Trebuchet MS",system-ui,sans-serif;' +
+            'text-align:center;pointer-events:none;transition:opacity .4s}.saga-plate.iris{border-color:#00f0ff;color:#00f0ff}' +
+            '.saga-last{font-size:13px;font-weight:bold;margin:8px 0 2px}.saga-next{display:block;margin:10px 0 4px;font-size:13px;color:#ffdc3c;text-decoration:none}.saga-ch{font-size:11px;color:#b0b0c0;margin-top:8px}' +
+            '@keyframes sagaIn{from{opacity:0}to{opacity:1}}';
+        var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+    }
+    function seenKey() { return 'saga.c' + chapter + '.seen'; }
+
+    var Saga = {
+        //  anchor: a selector (e.g. '#gameCanvas'); the dialog plate then sits just under that element instead of at the top.
+        init: function (o) { chapter = o.chapter || 1; anchor = o.anchor || null; lang = pickLang(); style(); return Saga; },
+        t: function (key, vars) { var ln = TEXT[chapter].lines[key]; return ln ? fill(L(ln), vars) : ''; },
+        //  The chapter's cards, once per browser. Calls done() when they are closed (or at once if already seen).
+        cards: function (done) {
+            var list = TEXT[chapter].cards, seen = false;
+            try { seen = window.localStorage.getItem(seenKey()) === '1'; } catch (err) { /* no storage */ }
+            if (seen || !list.length) { if (done) { done(); } return false; }
+            var page = 0, veil = el('div', 'saga-veil'), card = el('div', 'saga-card');
+            veil.setAttribute('role', 'dialog'); veil.appendChild(card);
+            function show() {
+                var c = list[page]; card.innerHTML = '';
+                var img = el('img', 'saga-face ' + c.who); img.alt = c.who === 'nul' ? 'Nul' : 'Iris'; img.src = 'img/saga-' + c.who + '.webp';
+                var name = el('div', 'saga-name', c.who === 'nul' ? 'NUL' : 'IRIS'); name.style.color = c.who === 'nul' ? '#ff00c8' : '#00f0ff';
+                card.appendChild(img); card.appendChild(name);
+                card.appendChild(el('div', 'saga-sub', fill(L(UI.chapter), { n: chapter }) + ' · ' + L(CHAPTERS[chapter - 1])));
+                card.appendChild(el('div', 'saga-text', L(c)));
+                card.appendChild(el('div', 'saga-foot', (page + 1) + '/' + list.length + ' · ' + L(UI.tap)));
+            }
+            function next(ev) {
+                if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+                page += 1;
+                if (page < list.length) { show(); return; }
+                try { window.localStorage.setItem(seenKey(), '1'); } catch (err) { /* no storage */ }
+                veil.remove(); document.removeEventListener('keydown', key, true); if (done) { done(); }
+            }
+            function key(ev) { if (ev.key === ' ' || ev.key === 'Enter' || ev.key === 'Escape') { next(ev); } }
+            veil.addEventListener('pointerdown', next); document.addEventListener('keydown', key, true);
+            show(); document.body.appendChild(veil);
+            return true;
+        },
+        say: function (who, key, ms) {
+            var ln = TEXT[chapter].lines[key]; if (!ln) { return; }
+            if (!plate) { plate = el('div', 'saga-plate'); document.body.appendChild(plate); }
+            plate.className = 'saga-plate' + ((ln.who || who) === 'iris' ? ' iris' : ''); plate.textContent = L(ln); plate.style.opacity = '1';
+            var an = anchor && document.querySelector(anchor);
+            if (an) { var r = an.getBoundingClientRect(); plate.style.top = Math.round(Math.min(window.innerHeight - 60, r.bottom + 8)) + 'px'; }
+            clearTimeout(plateTimer); plateTimer = setTimeout(function () { plate.style.opacity = '0'; }, ms || 3200);
+        },
+        quiet: function () { if (plate) { clearTimeout(plateTimer); plate.style.opacity = '0'; } },
+        //  "Chapter n of 5" and a link to the next chapter, on the game-over card.
+        gameOver: function () {
+            var card = document.querySelector('#gameover .card'); if (!card) { return; }
+            var box = card.querySelector('.saga-box'); if (box) { box.remove(); }
+            box = el('div', 'saga-box');
+            var last = TEXT[chapter].lines.over;          // the chapter's last word, on the card
+            if (last) { var q = el('div', 'saga-last', L(last)); q.style.color = last.who === 'iris' ? '#00f0ff' : '#ff00c8'; box.appendChild(q); }
+            box.appendChild(el('div', 'saga-ch', fill(L(UI.chapter), { n: chapter }) + ' · ' + L(CHAPTERS[chapter - 1])));
+            var nx = CHAPTERS[chapter], a = el('a', 'saga-next');
+            a.target = '_top';
+            if (nx) { a.textContent = fill(L(UI.next), { t: L(nx) }); a.href = PORTAL + '/play/' + nx.id + '?utm_source=game&utm_medium=saga&utm_campaign=c' + chapter; }
+            else { a.textContent = L(UI.last); a.href = PORTAL + '/saga?utm_source=game&utm_medium=saga&utm_campaign=c' + chapter; }
+            box.appendChild(a);
+            var links = card.querySelector('#goLinks'); card.insertBefore(box, links || null);
+        },
+        CHAPTERS: CHAPTERS
+    };
+    window.NeonSaga = Saga;
+}());

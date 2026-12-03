@@ -85,7 +85,7 @@ function Game() {
     //  Random numbers for a run. The daily challenge replaces this with a generator seeded from
     //  the date, so everyone gets the same waves on the same day.
     this.rng = Math.random;
-    this.runStats = { kills: 0, bonus: 0 };
+    this.runStats = { kills: 0, bonus: 0, rescued: 0, forgot: 0 };
 
     //  Feel: screen shake, flash and a short freeze on impact. Only looks; hit boxes and scores do not change.
     this.fx = { shake: 0, shakeTotal: 1, mag: 0, flash: 0, flashColor: '#ffffff', hitstop: 0 };
@@ -186,10 +186,12 @@ Game.prototype.impact = function(magnitude, seconds, flashColor, hitstop, vibrat
 
 //  Reset everything for a new run.
 Game.prototype.newRun = function() {
+    //  La saga de Lumen, chapter 1: the story cards come first, the first time only (js/saga.js).
+    if (window.NeonSaga && !this.sagaShown) { var me = this; this.sagaShown = true; window.NeonSaga.cards(function () { me.newRun(); }); return; }
     this.level = 1;
     this.score = 0;
     this.lives = 3;
-    this.runStats = { kills: 0, bonus: 0 };
+    this.runStats = { kills: 0, bonus: 0, rescued: 0, forgot: 0 };
     this.fx = { shake: 0, shakeTotal: 1, mag: 0, flash: 0, flashColor: '#ffffff', hitstop: 0 };
     this.goalPassed = false;
     this.rng = window.NeonDaily ? window.NeonDaily.rng('run') : Math.random;
@@ -446,6 +448,7 @@ GameOverState.prototype.enter = function(game) {
         share = window.NeonDaily.shareMessage();
         this.overlay = !!document.getElementById('gameover');
     }
+    if (window.NeonSaga) { window.NeonSaga.quiet(); window.NeonSaga.gameOver(); }          // Nul's last word goes on the card
     //  Optional arcade hook: portals such as OpenArcade inject window.PortalSDK; standalone it does nothing.
     //  The portal shows its own game-over screen, so it also gets the text to share.
     if (window.PortalSDK && window.PortalSDK.gameOver) {
@@ -560,6 +563,20 @@ PlayState.prototype.enter = function(game) {
     this.bonus = null;
     this.banner = null;
     this.bonusTimer = this.between(this.config.bonusFirstDelay);
+
+    //  Nul's grey ghosts (the saga's mechanic for this chapter): from time to time Nul greys a few invaders, the same ones
+    //  for everyone that day. A grey invader drops bombs of forgetting and is worth double: shooting it rescues a memory.
+    this.ghostRng = window.NeonDaily ? window.NeonDaily.rng('ghost' + this.level) : Math.random;
+    this.ghostTimer = 5 + this.ghostRng() * 3;
+    this.forget = 0;            // seconds the ship stays grey and slow after a bomb of forgetting
+    this.said = {};             // saga lines already said in this wave
+    if (this.level === 1 && window.NeonSaga) { window.NeonSaga.say('nul', 'start', 3400); }
+};
+
+//  A saga line, at most once per wave for each kind.
+PlayState.prototype.sagaSay = function(key) {
+    if (!window.NeonSaga || this.said[key]) { return; }
+    this.said[key] = true; window.NeonSaga.say(null, key, 3000);
 };
 
 PlayState.prototype.between = function(range) {
@@ -609,6 +626,16 @@ PlayState.prototype.update = function(game, dt) {
     if (fx.hitstop > 0) { fx.hitstop -= dt; return; }       // the instant of an impact
     if (this.turbo > 0) { this.turbo -= dt; }
     if (this.turboWait > 0) { this.turboWait -= dt; }
+    if (this.forget > 0) { this.forget -= dt; }
+
+    //  Nul greys a few invaders (1 to 3, more in later waves) every 7 to 11 seconds.
+    this.ghostTimer -= dt;
+    if (this.ghostTimer <= 0 && this.invaders.length > 2) {
+        this.ghostTimer = 7 + this.ghostRng() * 4;
+        var many = Math.min(3, 1 + Math.floor(this.level / 3)), pool = this.invaders.filter(function (v) { return !v.ghost; });
+        for (var g = 0; g < many && pool.length; g++) { pool.splice(Math.floor(this.ghostRng() * pool.length), 1)[0].ghost = true; }
+        this.sagaSay('ghost');
+    }
     
     //  If the left or right arrow keys are pressed, move
     //  the ship. Check this on ticks rather than via a keydown
@@ -764,8 +791,13 @@ PlayState.prototype.update = function(game, dt) {
                 //  this rocket again.
                 this.rockets.splice(j--, 1);
                 bang = true;
-                game.score += this.config.pointsPerInvader;
+                game.score += this.config.pointsPerInvader * (invader.ghost ? 2 : 1);
                 game.runStats.kills += 1;
+                if (invader.ghost) {          // a memory rescued: double points and a golden burst
+                    game.runStats.rescued += 1;
+                    this.spawnPieces(invader.x, invader.y, 10, 110, '#ffdc3c');
+                    this.sagaSay('rescue');
+                }
                 break;
             }
         }
@@ -794,8 +826,10 @@ PlayState.prototype.update = function(game, dt) {
         var chance = this.bombRate * dt;
         if(chance > game.rng()) {
             //  Fire!
-            this.bombs.push(new Bomb(invader.x, invader.y + invader.height / 2, 
-                this.bombMinVelocity + game.rng()*(this.bombMaxVelocity - this.bombMinVelocity)));
+            var bombNew = new Bomb(invader.x, invader.y + invader.height / 2,
+                this.bombMinVelocity + game.rng()*(this.bombMaxVelocity - this.bombMinVelocity));
+            bombNew.grey = !!invader.ghost;          // a bomb of forgetting
+            this.bombs.push(bombNew);
         }
     }
 
@@ -805,6 +839,13 @@ PlayState.prototype.update = function(game, dt) {
         if(bomb.x >= (this.ship.x - this.ship.width/2) && bomb.x <= (this.ship.x + this.ship.width/2) &&
                 bomb.y >= (this.ship.y - this.ship.height/2) && bomb.y <= (this.ship.y + this.ship.height/2)) {
             this.bombs.splice(i--, 1);
+            if (bomb.grey) {          // Nul doesn't hurt: the ship forgets. No life lost, but grey and slow for 3 seconds.
+                this.forget = 3; game.runStats.forgot += 1;
+                this.spawnPieces(this.ship.x, this.ship.y, 6, 60, '#8a8a96');
+                game.impact(2, 0.25, '#b0b0c0', 0, 30);
+                this.sagaSay('forget');
+                continue;
+            }
             game.lives--;
             if (window.NeonStage) { window.NeonStage.event('hit'); }
             this.explosions.push({ x: this.ship.x, y: this.ship.y, age: 0 });
@@ -903,14 +944,23 @@ PlayState.prototype.draw = function(game, dt, ctx) {
                 ctx.moveTo(-4, this.ship.height / 2); ctx.lineTo(4, this.ship.height / 2); ctx.lineTo(-tilt * 4, this.ship.height / 2 + flame);
                 ctx.closePath(); ctx.fill();
             }
+            if (this.forget > 0) { ctx.filter = 'grayscale(1)'; ctx.globalAlpha = 0.55 + 0.25 * Math.sin(now * 18); }
             NeonTheme.draw(ctx, theme, ownSide ? side : 'ship', 0, 0, this.ship.width, this.ship.height, now);
+            ctx.filter = 'none'; ctx.globalAlpha = 1;
             ctx.restore();
         }
         for(var i=0; i<this.invaders.length; i++) {
             var invader = this.invaders[i];
+            if (invader.ghost) { ctx.filter = 'grayscale(1)'; ctx.globalAlpha = 0.42 + 0.12 * Math.sin(now * 5 + invader.file); }
             NeonTheme.draw(ctx, theme, NeonTheme.enemyKind(invader.rank), invader.x, invader.y, invader.width, invader.height, now);
+            if (invader.ghost) {          // a thin magenta ring: Nul's touch
+                ctx.filter = 'none'; ctx.globalAlpha = 0.5; ctx.strokeStyle = '#ff00c8'; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.arc(invader.x, invader.y, invader.width * 0.75, 0, Math.PI * 2); ctx.stroke();
+            }
+            ctx.filter = 'none'; ctx.globalAlpha = 1;
         }
         for(var i=0; i<this.bombs.length; i++) {
+            if (this.bombs[i].grey) { ctx.fillStyle = '#b0b0c0'; ctx.globalAlpha = 0.85; ctx.fillRect(this.bombs[i].x - 3, this.bombs[i].y - 3, 6, 6); ctx.globalAlpha = 1; continue; }
             NeonTheme.draw(ctx, theme, 'bomb', this.bombs[i].x, this.bombs[i].y, 4, 8, now);
         }
         if (this.bonus) {
@@ -1057,7 +1107,7 @@ PlayState.prototype.startTurbo = function(game) {
 PlayState.prototype.fireRocket = function() {
     if (this.dying) { return; }
     var boosted = this.turbo > 0;
-    var rate = this.rocketMaxFireRate * (boosted ? this.config.turboFireRate : 1);
+    var rate = this.rocketMaxFireRate * (boosted ? this.config.turboFireRate : 1) * (this.forget > 0 ? 0.5 : 1);
     //  If we have no last rocket time, or the last rocket time 
     //  is older than the max rocket rate, we can fire.
     if(this.lastRocketTime === null || ((new Date()).valueOf() - this.lastRocketTime) > (1000 / rate))

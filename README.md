@@ -23,6 +23,17 @@ Add `?lang=en` for English.*
 - **Medición anónima.** Contadores sin cookies ni identificadores, que respetan "Do Not Track".
   Qué se envía exactamente: [docs/DAILY.md](docs/DAILY.md#anonymous-measurement).
 
+## La saga de Lumen · Capítulo 1: La noche que llegó Nul
+
+Neon Raiders abre la saga que sigue en Neon Bricks, Neon Stack, Neon Command y termina en Neon Bastion
+([LORE.md](LORE.md)). La primera vez, tres tarjetas cuentan la historia: la primera guardia de Iris y la llegada de
+los Borrados de Nul.
+
+- **Fantasmas grises.** Cada 7 a 11 s Nul pone grises a algunos invasores; ese día son los mismos para todos. Sueltan
+  **bombas de olvido**: si una te toca no pierdes vida, pero la nave queda gris y dispara a la mitad de velocidad por 3 s.
+- **Rescatar un recuerdo.** Derribar un invasor gris vale el doble y suelta una chispa dorada.
+- Al terminar, la tarjeta de resultado trae la última palabra de Nul y el enlace al capítulo 2.
+
 ## Probarlo en tu máquina
 
 ```
