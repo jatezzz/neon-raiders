@@ -71,3 +71,5 @@ Cambios de este fork:
 Publicado con [licencia MIT](LICENSE). Se conserva el aviso de copyright original, y los cambios desde 2026 son
 copyright de John Andrés Trujillo. Este proyecto no está afiliado ni respaldado por los dueños de ningún juego de
 arcade clásico ni de sus marcas.
+
+**Licencias:** el código es MIT ([LICENSE](LICENSE)). La historia, los personajes y el arte de La saga de Lumen son CC BY-NC 4.0 ([LICENSE-HISTORIA.md](LICENSE-HISTORIA.md)). Las obras de fans son bienvenidas: [FAN-WORKS.md](FAN-WORKS.md).
